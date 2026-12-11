@@ -1,16 +1,14 @@
-# Release template filled with the version and downloaded artifact digests.
+# Release template filled with the version and downloaded artifact digest.
 cask "ark-emulator" do
-  arch arm: "arm64", intel: "amd64"
-
   version "@VERSION@"
-  sha256 arm:   "@ARM64_SHA256@",
-         intel: "@AMD64_SHA256@"
+  sha256 "@ARM64_SHA256@"
 
-  url "https://github.com/dark-bio/emulator/releases/download/v#{version}/ark-emulator-#{version}-macos-#{arch}.dmg"
+  url "https://github.com/dark-bio/emulator/releases/download/v#{version}/ark-emulator-#{version}-macos-arm64.dmg"
   name "Ark Emulator"
   desc "Emulated Ark enclave"
   homepage "https://dark.bio"
 
+  depends_on arch: :arm64
   depends_on macos: :sequoia
 
   app "Ark Emulator.app"
