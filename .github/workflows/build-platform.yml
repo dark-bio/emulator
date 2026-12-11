@@ -69,8 +69,6 @@ jobs:
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: stable
 
       - name: Cache Rust artifacts
         # Skipped on tags so a release always builds from scratch.
@@ -393,8 +391,9 @@ jobs:
 
       - name: Build portable Windows zip
         # Tauri stages resources only inside the NSIS payload, never as a loose
-        # directory, so this reassembles the installed layout by hand: main exe +
-        # sidecar exes + qemu-libs/firmware as siblings.
+        # directory, so this reassembles the installed layout by hand. The
+        # sidecars come from launcher/binaries, as the installer's do, since
+        # where Tauri copies them depends on Cargo's build directory layout.
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -403,8 +402,10 @@ jobs:
           New-Item -ItemType Directory -Force -Path (Join-Path $portableDir "bin") | Out-Null
           Copy-Item (Join-Path $buildDir "ark-emulator.exe") $portableDir
           Copy-Item ".github/packaging/windows/ark-emulator.cmd" (Join-Path $portableDir "bin")
-          Copy-Item (Join-Path $buildDir "qemu-system-guest.exe") $portableDir
-          Copy-Item (Join-Path $buildDir "qemu-img.exe") $portableDir
+          $triple = rustc --print host-tuple
+          foreach ($name in "qemu-system-guest", "qemu-img") {
+              Copy-Item "launcher/binaries/$name-$triple.exe" (Join-Path $portableDir "$name.exe")
+          }
           Copy-Item "launcher/qemu-libs" (Join-Path $portableDir "qemu-libs") -Recurse
           Copy-Item "launcher/firmware" (Join-Path $portableDir "firmware") -Recurse
           Compress-Archive -Path $portableDir `
