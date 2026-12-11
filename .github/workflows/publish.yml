@@ -1,22 +1,21 @@
-name: Build and Release (Tag)
+name: publish
 
-# Publishes vX.Y.Z releases and vX.Y.Z-rc.N prereleases. Numeric components
-# have no leading zeros. The build itself is build.yml,
-# the same pipeline pull requests run, so a release is cut from a path that
-# has already been exercised. build.yml smoke tests each portable artifact
-# before this workflow's release job runs, and a `uses:` job only succeeds
-# once every job in the called workflow does, so a portable build that fails
-# to launch never reaches a release.
+# Publishes the emulator's installers and portable builds once the smoke tests
+# pass. Stable releases also update the Homebrew cask.
 on:
   push:
     tags:
       - "v[0-9]+.[0-9]+.[0-9]+"
       - "v[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+"
 
+permissions:
+  contents: read
+
 jobs:
   tag:
     runs-on: ubuntu-22.04
-    permissions: {}
+    permissions:
+      contents: read
     outputs:
       prerelease: ${{ steps.validate.outputs.prerelease }}
     steps:
@@ -40,7 +39,7 @@ jobs:
   build:
     needs: tag
     uses: ./.github/workflows/build.yml
-    # Only a tag signs and notarizes. build-and-smoke.yml names no environment,
+    # Only a tag signs and notarizes. tests.yml names no environment,
     # so pull requests keep building ad-hoc: notarization is a round trip to
     # Apple that would otherwise run on every push.
     #
@@ -58,7 +57,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
+      - name: Download the release artifacts
+        uses: actions/download-artifact@v8
         with:
           pattern: installers-*
           path: dist
@@ -112,7 +112,8 @@ jobs:
             .github/packaging/homebrew/ark-emulator.rb > ark-emulator.rb
           ruby -c ark-emulator.rb
 
-      - uses: actions/checkout@v7
+      - name: Check out the Homebrew tap
+        uses: actions/checkout@v7
         with:
           repository: dark-bio/homebrew-tap
           path: tap

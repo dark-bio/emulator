@@ -1,18 +1,21 @@
 name: audit
 
+# Checks the locked dependencies against the RustSec advisory database and
+# their licenses against the allowlist.
 on:
   push:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
   schedule:
-    - cron: "0 3 * * *"
-
-env:
-  CARGO_TERM_COLOR: always
+    - cron: "17 19 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
   audit:

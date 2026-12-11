@@ -1,7 +1,7 @@
-name: Build and Smoke Test (Reusable)
+name: build
 
-# Validates the crate once and runs independent build and smoke jobs for each
-# platform. Publication waits for every job in this workflow to succeed.
+# Checks formatting, runs clippy and the tests, and builds the docs. It also
+# builds the installers and smoke tests the portable build on each platform.
 on:
   workflow_call:
     inputs:
@@ -19,12 +19,12 @@ jobs:
     # Validation runs alongside packaging so it adds no serial build delay.
     runs-on: ubuntu-22.04
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
 
-      - name: Install Rust
+      - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
         with:
+          toolchain: stable
           components: clippy
 
       - name: Cache Rust artifacts
@@ -42,16 +42,16 @@ jobs:
             build-essential curl wget file \
             libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
 
-      - name: Format
+      - name: Check formatting
         run: cargo fmt --all -- --check
 
-      - name: Clippy
+      - name: Run clippy
         run: cargo clippy --workspace --all-targets --features cli-tests/packaged --locked -- -D warnings
 
       - name: Test
         run: cargo test --workspace --locked
 
-      - name: Docs
+      - name: Build the docs
         run: cargo doc --workspace --locked --no-deps
 
   platform:
