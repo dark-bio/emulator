@@ -149,8 +149,7 @@ source=Notarized Developer ID
 Developer ID` means the ticket did not staple, and anything mentioning "no
 usable signature" means the certificate never imported.
 
-Then confirm on a real Mac, ideally one Apple Silicon and one Intel, since the
-two are built and notarized independently:
+Then confirm on a real Apple Silicon Mac:
 
 1. Download the `.dmg` through a browser, so it is quarantined the way a user's
    copy is. Open it, drag to Applications, launch. There should be no warning

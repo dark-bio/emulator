@@ -105,10 +105,8 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           arm64=$(sha256sum "dist/ark-emulator-$version-macos-arm64.dmg" | cut -d ' ' -f 1)
-          amd64=$(sha256sum "dist/ark-emulator-$version-macos-amd64.dmg" | cut -d ' ' -f 1)
           sed -e "s/@VERSION@/$version/g" \
             -e "s/@ARM64_SHA256@/$arm64/g" \
-            -e "s/@AMD64_SHA256@/$amd64/g" \
             .github/packaging/homebrew/ark-emulator.rb > ark-emulator.rb
           ruby -c ark-emulator.rb
 

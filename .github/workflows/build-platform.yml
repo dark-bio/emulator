@@ -48,8 +48,6 @@ jobs:
     environment: ${{ inputs.signing-environment }}
     env:
       BUILD_PROFILE: ${{ github.ref_type == 'tag' && 'production' || 'release' }}
-      # Keep the runner's package metadata for Intel-compatible bottles.
-      # Revisit Intel package sourcing by 2026-12-01.
       HOMEBREW_NO_AUTO_UPDATE: "1"
       # Hoisted into env because the verify step needs it in the shell as well
       # as in a step `if`, and the smoke job reads the same value. Deliberately
