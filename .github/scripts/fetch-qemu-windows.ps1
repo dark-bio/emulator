@@ -14,7 +14,8 @@ $ProgressPreference = "SilentlyContinue"
 
 # Pinned rather than "newest on the index page", so a Windows build is
 # reproducible. To bump, take a build and its published .sha512 from
-# https://qemu.weilnetz.de/w64/.
+# https://qemu.weilnetz.de/w64/. The mirror keeps every build in a folder named
+# for its year, which the download follows.
 #
 # The digest comes from the same server as the installer, so it pins the
 # artifact rather than vouching for it. There is no upstream signature to check
@@ -52,7 +53,7 @@ if (-not $dumpbin) {
 
 $installer = "qemu-w64-setup-$QemuVersion.exe"
 $installerPath = Join-Path $env:TEMP $installer
-Invoke-WebRequest -Uri "https://qemu.weilnetz.de/w64/$installer" -OutFile $installerPath
+Invoke-WebRequest -Uri "https://qemu.weilnetz.de/w64/$($QemuVersion.Substring(0, 4))/$installer" -OutFile $installerPath
 
 $actual = (Get-FileHash -Algorithm SHA512 -Path $installerPath).Hash
 if ($actual -ne $QemuSha512.ToUpper()) {
