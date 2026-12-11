@@ -1,11 +1,7 @@
-name: Build and Smoke Test One Platform (Reusable)
+name: build-platform
 
-# Builds one platform and smoke tests its artifacts on a clean machine.
-# Each call can start its smoke test as soon as its own build finishes.
-#
-# The no-install artifact is the AppImage on Linux, the raw .app on macOS, and a
-# hand-assembled portable .zip on Windows: NSIS has no portable mode, and Tauri
-# gives no other way to get one.
+# Packages the emulator for one platform and boots its portable build on a
+# clean runner.
 on:
   workflow_call:
     inputs:
@@ -27,12 +23,15 @@ on:
       # context rather than carrying any value. With one half missing the
       # context is empty and every secret reads as "".
       #
-      # release.yml names it; build-and-smoke.yml passes nothing, so pull
+      # publish.yml names it; tests.yml passes nothing, so pull
       # requests and forks keep the ad-hoc signature they have always had.
       signing-environment:
         type: string
         required: false
         default: ""
+
+permissions:
+  contents: read
 
 env:
   # Bumping the bundled firmware is updating these values: the release tag, and
@@ -42,9 +41,6 @@ env:
   FIRMWARE_ARM64_INITRD_SHA256: "b1439ee4e9dae897bc0e18bb74af61c24a603da97037c7bb504b492e43d60e2e"
   FIRMWARE_AMD64_KERNEL_SHA256: "55fcc67c770730412a505df82b80dce098083e5680a7449dc6b4eaed895de21d"
   FIRMWARE_AMD64_INITRD_SHA256: "bfc45d824bed07443087d5e0a4919cd14d4d6acc3881dc2aec5a56f3126950a7"
-
-permissions:
-  contents: read
 
 jobs:
   build:
@@ -69,11 +65,12 @@ jobs:
       # reads a set-but-empty identity as "no identity found".
       APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY || '-' }}
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
 
-      - name: Install Rust
+      - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
 
       - name: Cache Rust artifacts
         # Skipped on tags so a release always builds from scratch.
@@ -477,8 +474,7 @@ jobs:
     env:
       SIGN_MACOS: ${{ inputs.signing-environment != '' }}
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
 
       - name: Fetch the built installers
         uses: actions/download-artifact@v8
