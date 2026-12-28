@@ -73,7 +73,8 @@ $nativeQemu = switch -Regex ($triple) {
 
 # Copies imports recursively, including delay imports reported by dumpbin.
 # DLLs absent from the distribution must resolve to Windows or its API sets.
-# Runtime-loaded graphics backends are unused by the headless QEMU guest.
+# Runtime-loaded libraries are not imports, so Copy-Dependencies skips them.
+# The guest runs without a display, so it does not need libEGL or libGLES DLLs.
 function Copy-Dependencies([string]$Binary) {
     $imports = & $dumpbin /nologo /dependents $Binary
     if ($LASTEXITCODE -ne 0) {
@@ -106,6 +107,15 @@ foreach ($name in $binaries.Keys) {
     Copy-Item $src $dest -Force
     Copy-Dependencies $src
 }
+
+# Even for a headless guest, SDL2.dll loads SDL3.dll at startup with
+# LoadLibrary, so dumpbin cannot see the dependency.
+$sdl3 = Join-Path $installDir "SDL3.dll"
+if (-not (Test-Path $sdl3 -PathType Leaf)) {
+    throw "SDL3.dll not found under $installDir; SDL2.dll needs it to start QEMU"
+}
+Copy-Item $sdl3 $libsDir
+Copy-Dependencies $sdl3
 
 # ROM locations within the Windows distribution vary by version
 $firmwareFiles = Get-ChildItem $installDir -Recurse -File

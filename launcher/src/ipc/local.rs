@@ -12,6 +12,7 @@
 //! own route table. Each HTTP connection carries one request and one response.
 
 use std::cell::Cell;
+use std::fmt::Write as _;
 use std::fs::File;
 use std::io::{self, Read, Write};
 use std::num::NonZeroUsize;
@@ -102,19 +103,25 @@ impl SocketFiles {
     }
 }
 
+/// Encode each digest byte as two lowercase hex digits, keeping leading zeros.
+pub(crate) fn hex_digest(bytes: &[u8]) -> String {
+    let mut hex = String::with_capacity(2 * bytes.len());
+    for byte in bytes {
+        write!(hex, "{byte:02x}").unwrap();
+    }
+    hex
+}
+
 /// Generate an opaque launch identity without claiming it is a credential.
 pub(crate) fn identity() -> String {
     let stamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
-    format!(
-        "{:x}",
-        Sha256::digest(format!(
-            "{}:{stamp:?}:{}",
-            std::process::id(),
-            SEQUENCE.fetch_add(1, Ordering::Relaxed)
-        ))
-    )
+    hex_digest(&Sha256::digest(format!(
+        "{}:{stamp:?}:{}",
+        std::process::id(),
+        SEQUENCE.fetch_add(1, Ordering::Relaxed)
+    )))
 }
 
 /// Resolve a short IPC root for the effective user, independent of their home.
@@ -149,7 +156,7 @@ pub(crate) fn address(name: &str) -> io::Result<PathBuf> {
         digest.update([0]);
     }
     digest.update(name.as_bytes());
-    let digest = format!("{:x}", digest.finalize());
+    let digest = hex_digest(&digest.finalize());
     let path = directory()?.join(&digest[..SOCKET_NAME_LEN]);
     SockAddr::unix(&path)?;
     Ok(path)
@@ -756,6 +763,7 @@ mod tests {
         let root = directory().unwrap();
         for (name, file) in [
             ("registry-18180", "675ee216b25e35275ab9abd52629e31f"),
+            ("registry-18192", "0618df189c5d8b13318757be235bedff"), // starts with a zero
             ("c-0123456789abcdef", "498ca4e5b7df41bc7d678993c7bb742e"),
         ] {
             assert_eq!(address(name).unwrap(), root.join(file), "{name}");

@@ -79,7 +79,7 @@ fn short_directory(system: &Path, sid: &str) -> io::Result<PathBuf> {
         },
         _ => return Err(io::ErrorKind::InvalidInput.into()),
     };
-    let user = format!("{:x}", Sha256::digest(sid.as_bytes()));
+    let user = super::hex_digest(&Sha256::digest(sid.as_bytes()));
     Ok(PathBuf::from(format!(
         "{}:\\{}{}",
         char::from(drive),

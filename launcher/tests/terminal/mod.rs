@@ -389,9 +389,6 @@ fn test_wipe_prompt_restores_input_before_blocked_output() {
 /// A held registry reply shows the notice at once, and its end erases it.
 #[test]
 fn test_start_announces_delayed_registry_read() {
-    use sha2::{Digest as _, Sha256};
-    use std::os::unix::ffi::OsStrExt as _;
-
     let _exclusive = local::PROCESS_TEST.lock().unwrap();
     if isolated("terminal::test_start_announces_delayed_registry_read") {
         return;
@@ -399,9 +396,8 @@ fn test_start_announces_delayed_registry_read() {
     let directory = tempfile::tempdir().unwrap();
     let image = directory.path().canonicalize().unwrap().join("running.ark");
     std::fs::write(&image, []).unwrap();
-    let digest = format!("{:x}", Sha256::digest(image.as_os_str().as_bytes()));
     let listing = serde_json::json!({"version": 1, "instances": [{
-        "port": 18181, "disk": "running.ark", "disk_id": &digest[..16], "ready": true,
+        "port": 18181, "disk": "running.ark", "disk_id": super::registry_disk_id(&image), "ready": true,
     }]})
     .to_string();
     let server = local::Server::bind_test("registry-18180").unwrap();

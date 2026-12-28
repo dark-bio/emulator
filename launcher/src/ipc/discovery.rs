@@ -17,7 +17,6 @@
 //! on the heartbeat: one that cannot be delivered means the host is gone, so
 //! the launcher tries to become the host and republishes itself either way.
 
-use std::fmt::Write as _;
 use std::io;
 use std::net::{Ipv4Addr, SocketAddrV4, TcpStream};
 use std::path::Path;
@@ -253,12 +252,7 @@ pub(crate) fn disk_id(disk: &Path) -> String {
             hasher.update(unit.to_le_bytes());
         }
     }
-    let digest = hasher.finalize();
-
-    digest[..8].iter().fold(String::new(), |mut id, byte| {
-        let _ = write!(id, "{byte:02x}");
-        id
-    })
+    local::hex_digest(&hasher.finalize()[..8])
 }
 
 /// A registry failure retaining whether host handover can recover it.
