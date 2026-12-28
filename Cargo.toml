@@ -13,3 +13,17 @@ inherits = "release"
 strip = true
 lto = true
 codegen-units = 1
+
+# Versions of the tools that packaging downloads. Cargo ignores this table.
+[workspace.metadata.packaging]
+# Tauri's build tool. Keep it on the minor release of the launcher's tauri.
+tauri-cli = "2.11.5"
+
+# QEMU for Windows. Take all three values from winget's manifest for
+# SoftwareFreedomConservancy.QEMU, since the download site lists release
+# candidates next to stable releases. Versions ending in .50 are development
+# snapshots.
+[workspace.metadata.packaging.qemu-windows]
+version = "11.1.0"
+url = "https://qemu.weilnetz.de/w64/2026/qemu-w64-setup-20260811.exe"
+sha256 = "f98a8aeb5f7faea9765b6dee28316c266cd179d80354a2fed8e50176f9a2e59f"

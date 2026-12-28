@@ -19,7 +19,7 @@ jobs:
     # Validation runs alongside packaging so it adds no serial build delay.
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable

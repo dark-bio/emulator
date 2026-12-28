@@ -36,6 +36,16 @@ jobs:
           fi
           printf 'prerelease=%s\n' "$prerelease" >> "$GITHUB_OUTPUT"
 
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # full history to check the tag against main
+
+      # Reject stable tags on unmerged commits. A release candidate may be
+      # tagged on a branch that is still being tested.
+      - name: Check that a stable tag is on main
+        if: steps.validate.outputs.prerelease == 'false'
+        run: git merge-base --is-ancestor HEAD refs/remotes/origin/main
+
   build:
     needs: tag
     uses: ./.github/workflows/build.yml
