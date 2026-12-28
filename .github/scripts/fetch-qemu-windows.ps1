@@ -12,18 +12,18 @@
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
-# Pinned rather than "newest on the index page", so a Windows build is
-# reproducible. To bump, take a build and its published .sha512 from
-# https://qemu.weilnetz.de/w64/. The mirror keeps every build in a folder named
-# for its year, which the download follows.
-#
-# The digest comes from the same server as the installer, so it pins the
-# artifact rather than vouching for it. There is no upstream signature to check
-# against, and the installer is not code-signed.
-$QemuVersion = "20260811"
-$QemuSha512 = "5bcf9eed634e8575a37b74f445af41a2fe4106da512d0c30c368301d4c105037fdfab40a5287367a28a957624cddebbc8c07e16c88ab6634f554cdf3d16bf543"
-
 $repoRoot = Resolve-Path "$PSScriptRoot/../.."
+
+# Cargo.toml pins the installer, so a Windows build is reproducible. The
+# checksum comes from winget, independently of the download site. There is no
+# upstream signature to check against, and the installer is not code-signed.
+$manifest = Join-Path $repoRoot "Cargo.toml"
+$workspace = cargo metadata --no-deps --format-version 1 --manifest-path $manifest | ConvertFrom-Json
+$qemu = $workspace.metadata.packaging."qemu-windows"
+if (-not $qemu) {
+    throw "could not read the qemu-windows version from $manifest"
+}
+
 $binDir = Join-Path $repoRoot "launcher/binaries"
 $libsDir = Join-Path $repoRoot "launcher/qemu-libs"
 # A repeated fetch must not retain DLLs or ROMs from a broader installation
@@ -51,13 +51,13 @@ if (-not $dumpbin) {
     throw "dumpbin.exe not found; install the Visual Studio C++ build tools"
 }
 
-$installer = "qemu-w64-setup-$QemuVersion.exe"
+$installer = [System.IO.Path]::GetFileName($qemu.url)
 $installerPath = Join-Path $env:TEMP $installer
-Invoke-WebRequest -Uri "https://qemu.weilnetz.de/w64/$($QemuVersion.Substring(0, 4))/$installer" -OutFile $installerPath
+Invoke-WebRequest -Uri $qemu.url -OutFile $installerPath
 
-$actual = (Get-FileHash -Algorithm SHA512 -Path $installerPath).Hash
-if ($actual -ne $QemuSha512.ToUpper()) {
-    throw "checksum mismatch for ${installer}: expected $QemuSha512, got $actual"
+$actual = (Get-FileHash -Algorithm SHA256 -Path $installerPath).Hash
+if ($actual -ne $qemu.sha256) {
+    throw "checksum mismatch for $installer (QEMU $($qemu.version)): expected $($qemu.sha256), got $actual"
 }
 
 # NSIS silent install; /D must be the last argument and unquoted-in-effect

@@ -63,7 +63,7 @@ jobs:
       # reads a set-but-empty identity as "no identity found".
       APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY || '-' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
@@ -87,11 +87,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
+          # jq ends its lines with CRLF on Windows
+          version=$(cargo metadata --no-deps --format-version 1 |
+            jq -er '.metadata.packaging["tauri-cli"]' | tr -d '\r')
+
           format=zip
           if [ "$RUNNER_OS" = "Linux" ]; then
             format=tgz
           fi
-          cargo binstall tauri-cli --version '=2.11.5' --pkg-fmt "$format" \
+          cargo binstall tauri-cli --version "=$version" --pkg-fmt "$format" \
             --strategies crate-meta-data --no-confirm --force
 
       - name: Install Linux build dependencies
@@ -106,7 +110,7 @@ jobs:
 
       - name: Identify QEMU package versions
         # Unix bundles include package-manager dependencies that can change
-        # without a QEMU version bump. Windows pins its installer in the script.
+        # without a QEMU version bump. Windows pins its installer in Cargo.toml.
         if: github.ref_type != 'tag' && runner.os != 'Windows'
         id: qemu-packages
         shell: bash
@@ -142,7 +146,7 @@ jobs:
           path: |
             launcher/binaries
             launcher/qemu-libs
-          key: qemu-v1-${{ inputs.os }}-${{ runner.arch }}-${{ hashFiles('.github/scripts/fetch-qemu-*', '.github/scripts/qemu-common.sh', '.github/packaging/qemu/*') }}-${{ steps.qemu-packages.outputs.hash || 'pinned' }}
+          key: qemu-v1-${{ inputs.os }}-${{ runner.arch }}-${{ hashFiles('.github/scripts/fetch-qemu-*', '.github/scripts/qemu-common.sh', '.github/packaging/qemu/*', 'Cargo.toml') }}-${{ steps.qemu-packages.outputs.hash || 'pinned' }}
 
       - name: Fetch bundled QEMU (Linux)
         if: runner.os == 'Linux' && steps.qemu-cache.outputs.cache-hit != 'true'
@@ -445,7 +449,7 @@ jobs:
       - name: Upload installers
         # Uploaded on every run: the smoke job downloads these rather than
         # rebuilding, so it tests bit-for-bit what a release would publish.
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: installers-${{ inputs.os }}
           path: dist/*
@@ -473,7 +477,7 @@ jobs:
     env:
       SIGN_MACOS: ${{ inputs.signing-environment != '' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Fetch the built installers
         uses: actions/download-artifact@v8
@@ -558,7 +562,7 @@ jobs:
 
       - name: Upload the smoke test log
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: smoke-log-${{ inputs.os }}
           path: smoke*.log
