@@ -87,13 +87,22 @@ fn test_version_is_one_line_or_one_json_field() {
     }
 }
 
+/// Compute a fixture disk ID without the launcher's hex encoder.
+#[cfg(unix)]
+fn registry_disk_id(image: &std::path::Path) -> String {
+    use sha2::{Digest as _, Sha256};
+    use std::os::unix::ffi::OsStrExt as _;
+
+    let digest = Sha256::digest(image.as_os_str().as_bytes());
+    let id = u64::from_be_bytes(digest[..8].try_into().unwrap());
+    format!("{id:016x}")
+}
+
 /// A list sorts by port, and a start on a booted image prints its note and
 /// keeps its whole JSON.
 #[cfg(unix)]
 #[test]
 fn test_running_emulator_results() {
-    use sha2::{Digest as _, Sha256};
-    use std::os::unix::ffi::OsStrExt as _;
     use std::time::Duration;
 
     // Keep the fixture and its commands apart from any live emulator
@@ -119,11 +128,10 @@ fn test_running_emulator_results() {
     let home = directory.path().canonicalize().unwrap();
     let image = home.join("lab.ark");
     std::fs::write(&image, []).unwrap();
-    let digest = format!("{:x}", Sha256::digest(image.as_os_str().as_bytes()));
     let server = local::Server::bind_test("registry-18180").unwrap();
     // The expiry is 2026-11-12 at 23:30 UTC
     let instance = serde_json::json!({
-        "port": 18181, "disk": "lab.ark", "disk_id": &digest[..16],
+        "port": 18181, "disk": "lab.ark", "disk_id": registry_disk_id(&image),
         "ready": true, "name": "Lab Emulator", "serial": "emulator-1234567-1",
         "env": "develop", "expiry": 1_794_526_200_u64,
     });

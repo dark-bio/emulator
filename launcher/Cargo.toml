@@ -15,8 +15,8 @@ path = "src/main.rs"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-# Native webview bindings track Tauri's minor release. Revisit together by 2026-12-01.
-tauri = { version = "~2.11", features = ["macos-private-api"] }
+# Update Tauri's minor version together with the Windows webview bindings below.
+tauri = { version = "~2.13", features = ["macos-private-api"] }
 clap = { version = "4", features = ["derive"] }
 clap_complete = "4"
 anyhow = "1"
@@ -26,16 +26,16 @@ semver = { version = "1", features = ["serde"] }
 time = { version = "0.3", features = ["formatting", "serde-well-known"] }
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 toml = "1"
-rfd = "0.17"
+rfd = "0.18"
 tiny_http = { version = "0.12", default-features = false }
 socket2 = "0.6.5"
 polling = "3.11"
 libc = "0.2"
-ureq-proto = "0.6.4"
-sha2 = "0.10"
+ureq-proto = "0.7.2"
+sha2 = "0.11"
 console = "0.16"
-dirs = "6"
-darkbio-cobs = "1"
+dirs = "7"
+darkbio-cobs = "1.0.3"
 tempfile = "3"
 tracing = { version = "0.1.44", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["registry"] }
@@ -50,10 +50,10 @@ tracing-subscriber = { version = "0.3.23", default-features = false, features = 
 signal-hook = "0.4"
 
 [target.'cfg(windows)'.dependencies]
-# These bindings match Tauri's webview handle. Revisit with Tauri by 2026-12-01.
-webview2-com = "0.38"
-windows-core = "0.61"
-windows-sys = { version = "0.59", features = [
+# Match webview2-com and windows-core to Tauri's webview handle versions.
+webview2-com = "0.39"
+windows-core = "0.62"
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_Security_Authorization",
